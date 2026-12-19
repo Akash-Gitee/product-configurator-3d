@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useConfigurator } from '../state/ConfiguratorContext';
 import { activeSections } from '../state/configFactory';
 import { buildQuoteRequest, PricingError, requestQuote } from '../services/pricing/client';
+import { handleQuoteHttp } from '../services/pricing/engine';
 import type { PricingQuoteResponse } from '../services/pricing/types';
 
 export interface QuoteState {
   quote: PricingQuoteResponse | null;
   loading: boolean;
   error: string | null;
+  localFallback: boolean;
   retry: () => void;
 }
 
@@ -20,6 +22,7 @@ export function usePriceQuote(): QuoteState {
   const [quote, setQuote] = useState<PricingQuoteResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [localFallback, setLocalFallback] = useState(false);
   const [nonce, setNonce] = useState(0);
 
   const defaults = useMemo(() => Object.fromEntries(product.sections.map((s) => [s.id, s.defaultBackground])), [product]);
@@ -38,7 +41,8 @@ export function usePriceQuote(): QuoteState {
     const t = window.setTimeout(() => {
       requestQuote(requestRef.current, ctrl.signal)
         .then((q) => {
-          setQuote(q);
+          setQuote({ ...q, source: 'api' });
+          setLocalFallback(false);
           setError(null);
           dispatch({
             type: 'SET_PRICING',
@@ -47,8 +51,20 @@ export function usePriceQuote(): QuoteState {
         })
         .catch((e: unknown) => {
           if ((e as Error).name === 'AbortError') return;
-          setError(e instanceof PricingError ? [e.message, ...e.details].join(' – ') : 'Could not calculate price.');
-          dispatch({ type: 'SET_PRICING', pricing: null });
+          const fallback = handleQuoteHttp('POST', requestRef.current);
+          if (fallback.status === 200 && !('error' in fallback.json)) {
+            const q = { ...fallback.json, source: 'local-fallback' as const };
+            setQuote(q);
+            setLocalFallback(true);
+            setError(null);
+            dispatch({
+              type: 'SET_PRICING',
+              pricing: { quoteId: q.quoteId, currency: q.currency, unitPrice: q.unitPrice, total: q.total, quantity: q.quantity, calculatedAt: q.calculatedAt, isMock: q.isMock },
+            });
+          } else {
+            setError(e instanceof PricingError ? [e.message, ...e.details].join(' – ') : 'Could not calculate price.');
+            dispatch({ type: 'SET_PRICING', pricing: null });
+          }
         })
         .finally(() => {
           if (!ctrl.signal.aborted) setLoading(false);
@@ -61,5 +77,5 @@ export function usePriceQuote(): QuoteState {
   }, [key, nonce, dispatch]);
 
   const retry = useCallback(() => setNonce((n) => n + 1), []);
-  return { quote, loading, error, retry };
+  return { quote, loading, error, localFallback, retry };
 }

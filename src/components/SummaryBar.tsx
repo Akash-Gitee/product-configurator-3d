@@ -109,7 +109,7 @@ export function SummaryBar({ quote: q, viewerRef, onCartUpdated, notify }: Props
             <div className="price-line">
               <span className={`price ${q.loading ? 'stale' : ''}`} data-testid="price-total">{quote ? formatMoney(quote.total, quote.currency) : '—'}</span>
               {q.loading && <span className="spinner small" aria-label="Updating price" />}
-              <span className="badge">Mock pricing</span>
+              <span className="badge">{q.localFallback ? 'Local mock estimate' : 'Mock pricing'}</span>
             </div>
             <button className="link small" onClick={() => setShowBreakdown((s) => !s)} aria-expanded={showBreakdown} data-testid="toggle-breakdown">
               {quote ? `${formatMoney(quote.unitPrice, quote.currency)} each × ${quote.quantity}${quote.discount ? ` − ${Math.round(quote.discountRate * 100)}% qty discount` : ''}` : 'Calculating…'} · {showBreakdown ? 'hide' : 'details'}
@@ -132,7 +132,7 @@ export function SummaryBar({ quote: q, viewerRef, onCartUpdated, notify }: Props
                 <tr className="sum"><td>Total</td><td>{formatMoney(quote.total, quote.currency)}</td></tr>
               </tbody>
             </table>
-            <p className="tiny muted">Quote {quote.quoteId}. Illustrative prices from the mock pricing API – not the store's commercial prices.
+            <p className="tiny muted">Quote {quote.quoteId}. {q.localFallback ? 'The pricing API is unavailable; this estimate was calculated locally using the mock price table. ' : 'Illustrative prices from the mock pricing API – not the store\'s commercial prices. '}
               {quote.currency !== 'USD' && ` Converted from USD list prices at a fixed mock rate of ${quote.exchangeRate} ${quote.currency} = 1 USD.`}</p>
           </div>
         )}

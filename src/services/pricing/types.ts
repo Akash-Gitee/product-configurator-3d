@@ -32,6 +32,8 @@ export interface PriceLine {
 }
 
 export interface PricingQuoteResponse {
+  /** Set in the browser only when the pricing API is unavailable and the mock engine is used locally. */
+  source?: 'api' | 'local-fallback';
   quoteId: string;
   currency: string;
   /** Units of `currency` per 1 USD used for this quote (fixed mock rate). 1 for USD. */

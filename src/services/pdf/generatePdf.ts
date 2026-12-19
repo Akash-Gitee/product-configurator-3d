@@ -188,7 +188,7 @@ export async function generateConfigurationPdf(product: ProductDefinition, confi
       text(v, PAGE_W - M, y + 4, { bold: b, size: b ? 11 : 9, align: 'right' });
       y += b ? 7 : 5;
     }
-    text(`Quote ${quote.quoteId} - calculated ${new Date(quote.calculatedAt).toLocaleString('en-US')} - MOCK pricing service`, M, y + 3, { size: 7, color: MUTED });
+    text(`Quote ${quote.quoteId} - calculated ${new Date(quote.calculatedAt).toLocaleString('en-US')} - ${quote.source === 'local-fallback' ? 'LOCAL mock estimate (pricing API unavailable)' : 'MOCK pricing service'}`, M, y + 3, { size: 7, color: MUTED });
     y += 7;
     if (quote.currency !== 'USD') {
       text(`Amounts in ${quote.currency}, converted from USD list prices at a fixed mock rate of ${quote.exchangeRate} ${quote.currency} = 1 USD.`, M, y, { size: 7, color: MUTED });
