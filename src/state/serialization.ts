@@ -24,6 +24,8 @@ function validObject(o: unknown): o is DesignObject {
   const d = o as DesignObject;
   const base = typeof d.id === 'string' && [d.positionX, d.positionY, d.width, d.height, d.rotation, d.scale, d.zIndex].every(isNum);
   if (!base) return false;
+  if ((d.scaleX !== undefined && (!isNum(d.scaleX) || d.scaleX < 0.05 || d.scaleX > 20)) ||
+      (d.scaleY !== undefined && (!isNum(d.scaleY) || d.scaleY < 0.05 || d.scaleY > 20))) return false;
   if (d.type === 'text') return typeof d.content === 'string' && isNum(d.fontSize) && isColor(d.color);
   if (d.type === 'image') return typeof d.assetReference === 'string';
   return false;

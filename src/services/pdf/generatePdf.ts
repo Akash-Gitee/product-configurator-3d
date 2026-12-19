@@ -256,7 +256,7 @@ export async function generateConfigurationPdf(product: ProductDefinition, confi
           d.content,
           d.style,
           `${Math.round(o.positionX)}, ${Math.round(o.positionY)}`,
-          `${Math.round(o.width * o.scale)} x ${Math.round(o.height * o.scale)}`,
+          `${Math.round(o.width * o.scale * (o.scaleX ?? 1))} x ${Math.round(o.height * o.scale * (o.scaleY ?? 1))}`,
           `${Math.round(o.rotation * 10) / 10} deg`,
           `${Math.round(o.scale * 100) / 100}`,
         ];

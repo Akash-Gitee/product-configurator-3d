@@ -3,7 +3,7 @@ import type { SectionDefinition } from '../config/productTypes';
 import type { AssetRecord, DesignObject, SectionConfiguration } from '../types/configuration';
 import type { ConfigAction } from '../state/configReducer';
 import { printAreaPath, renderSectionDesign, sortedObjects } from './renderDesign';
-import { clamp, handlePositions, hitHandle, hitObject, normaliseRotation, screenToLogical, type Handle, type Point } from './editorGeometry';
+import { clamp, handlePositions, hitHandle, hitObject, normaliseRotation, screenToLogical, toLocal, type Handle, type Point } from './editorGeometry';
 import { useAssetVersion } from '../hooks/useAssetVersion';
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
 type Gesture =
   | { kind: 'move'; id: string; start: Point; origin: Point }
   | { kind: 'scale'; id: string; startDist: number; startScale: number; center: Point }
+  | { kind: 'scale-axis'; id: string; axis: 'x' | 'y'; startDist: number; startScale: number; center: Point }
   | { kind: 'rotate'; id: string; center: Point };
 
 const HANDLE_PX = 7;
@@ -114,7 +115,7 @@ export function DesignCanvas({ section, definition, assets, selectedObjectId, on
       ctx.lineTo(hs.rotate.x, hs.rotate.y);
       ctx.stroke();
       const r = HANDLE_PX / k;
-      for (const key of ['nw', 'ne', 'se', 'sw', 'rotate'] as Handle[]) {
+      for (const key of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'rotate'] as Handle[]) {
         ctx.beginPath();
         if (key === 'rotate') ctx.arc(hs[key].x, hs[key].y, r, 0, Math.PI * 2);
         else ctx.rect(hs[key].x - r, hs[key].y - r, r * 2, r * 2);
@@ -152,10 +153,15 @@ export function DesignCanvas({ section, definition, assets, selectedObjectId, on
       if (h) {
         dispatch({ type: 'CHECKPOINT' });
         const center = { x: selected.positionX, y: selected.positionY };
+        const local = toLocal(selected, p);
         gesture.current =
           h === 'rotate'
             ? { kind: 'rotate', id: selected.id, center }
-            : { kind: 'scale', id: selected.id, center, startScale: selected.scale, startDist: Math.max(1, Math.hypot(p.x - center.x, p.y - center.y)) };
+            : h === 'e' || h === 'w'
+              ? { kind: 'scale-axis', id: selected.id, axis: 'x', center, startScale: selected.scaleX ?? 1, startDist: Math.max(1, Math.abs(local.x)) }
+              : h === 'n' || h === 's'
+                ? { kind: 'scale-axis', id: selected.id, axis: 'y', center, startScale: selected.scaleY ?? 1, startDist: Math.max(1, Math.abs(local.y)) }
+                : { kind: 'scale', id: selected.id, center, startScale: selected.scale, startDist: Math.max(1, Math.hypot(p.x - center.x, p.y - center.y)) };
         canvasRef.current!.setPointerCapture(e.pointerId);
         return;
       }
@@ -178,7 +184,7 @@ export function DesignCanvas({ section, definition, assets, selectedObjectId, on
       // Hover cursor feedback.
       const c = canvasRef.current!;
       const h = selected ? hitHandle(selected, p, HANDLE_PX / k, ROTATE_OFFSET_PX / k) : null;
-      c.style.cursor = h === 'rotate' ? 'grab' : h ? 'nwse-resize' : section.objects.some((o) => hitObject(o, p, 4 / k)) ? 'move' : 'default';
+      c.style.cursor = h === 'rotate' ? 'grab' : h === 'e' || h === 'w' ? 'ew-resize' : h === 'n' || h === 's' ? 'ns-resize' : h ? 'nwse-resize' : section.objects.some((o) => hitObject(o, p, 4 / k)) ? 'move' : 'default';
       return;
     }
     if (g.kind === 'move') {
@@ -186,6 +192,11 @@ export function DesignCanvas({ section, definition, assets, selectedObjectId, on
     } else if (g.kind === 'scale') {
       const d = Math.hypot(p.x - g.center.x, p.y - g.center.y);
       queue(g.id, { scale: clamp(Math.round(((g.startScale * d) / g.startDist) * 1000) / 1000, 0.05, 20) });
+    } else if (g.kind === 'scale-axis') {
+      const local = selected ? toLocal(selected, p) : { x: 0, y: 0 };
+      const d = Math.abs(g.axis === 'x' ? local.x : local.y);
+      const value = clamp(Math.round(((g.startScale * d) / g.startDist) * 1000) / 1000, 0.05, 20);
+      queue(g.id, g.axis === 'x' ? { scaleX: value } : { scaleY: value });
     } else {
       const deg = (Math.atan2(p.y - g.center.y, p.x - g.center.x) * 180) / Math.PI + 90;
       queue(g.id, { rotation: normaliseRotation(deg, e.shiftKey) });
@@ -232,7 +243,7 @@ export function DesignCanvas({ section, definition, assets, selectedObjectId, on
         style={{ width: display.w, height: display.h }}
         tabIndex={0}
         role="application"
-        aria-label={`2D design editor for ${definition.label}. Click an element to select it, drag to move, use corner handles to resize and the round handle to rotate. Arrow keys nudge, Delete removes.`}
+        aria-label={`2D design editor for ${definition.label}. Click an element to select it, drag to move, use corner handles to resize proportionally, edge handles to resize width or height independently, and the round handle to rotate. Arrow keys nudge, Delete removes.`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endGesture}

@@ -33,26 +33,30 @@ export function toWorld(o: DesignObject, local: Point): Point {
 
 export function hitObject(o: DesignObject, p: Point, tolerance = 0): boolean {
   const l = toLocal(o, p);
-  return Math.abs(l.x) <= (o.width * o.scale) / 2 + tolerance && Math.abs(l.y) <= (o.height * o.scale) / 2 + tolerance;
+  return Math.abs(l.x) <= (o.width * o.scale * (o.scaleX ?? 1)) / 2 + tolerance && Math.abs(l.y) <= (o.height * o.scale * (o.scaleY ?? 1)) / 2 + tolerance;
 }
 
-export type Handle = 'nw' | 'ne' | 'se' | 'sw' | 'rotate';
+export type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'rotate';
 
 export function handlePositions(o: DesignObject, rotateOffset: number): Record<Handle, Point> {
-  const hw = (o.width * o.scale) / 2;
-  const hh = (o.height * o.scale) / 2;
+  const hw = (o.width * o.scale * (o.scaleX ?? 1)) / 2;
+  const hh = (o.height * o.scale * (o.scaleY ?? 1)) / 2;
   return {
     nw: toWorld(o, { x: -hw, y: -hh }),
+    n: toWorld(o, { x: 0, y: -hh }),
     ne: toWorld(o, { x: hw, y: -hh }),
+    e: toWorld(o, { x: hw, y: 0 }),
     se: toWorld(o, { x: hw, y: hh }),
+    s: toWorld(o, { x: 0, y: hh }),
     sw: toWorld(o, { x: -hw, y: hh }),
+    w: toWorld(o, { x: -hw, y: 0 }),
     rotate: toWorld(o, { x: 0, y: -hh - rotateOffset }),
   };
 }
 
 export function hitHandle(o: DesignObject, p: Point, handleRadius: number, rotateOffset: number): Handle | null {
   const hs = handlePositions(o, rotateOffset);
-  for (const k of ['rotate', 'nw', 'ne', 'se', 'sw'] as Handle[]) {
+  for (const k of ['rotate', 'nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as Handle[]) {
     if (Math.hypot(hs[k].x - p.x, hs[k].y - p.y) <= handleRadius * 1.6) return k;
   }
   return null;

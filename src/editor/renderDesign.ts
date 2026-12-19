@@ -59,7 +59,7 @@ export function drawDesignObject(ctx: CanvasRenderingContext2D, o: DesignObject,
   ctx.save();
   ctx.translate(o.positionX, o.positionY);
   ctx.rotate((o.rotation * Math.PI) / 180);
-  ctx.scale(o.scale, o.scale);
+  ctx.scale(o.scale * (o.scaleX ?? 1), o.scale * (o.scaleY ?? 1));
   ctx.globalAlpha = o.opacity;
   if (o.type === 'text') drawText(ctx, o);
   else {

@@ -108,7 +108,7 @@ export function ObjectProperties({ section, object: o, textRef }: Props) {
       </div>
       <div className="props-foot">
         <span className="muted tiny">
-          Size {Math.round(o.width * o.scale)} × {Math.round(o.height * o.scale)} units
+          Size {Math.round(o.width * o.scale * (o.scaleX ?? 1))} × {Math.round(o.height * o.scale * (o.scaleY ?? 1))} units
         </span>
         <label className="range">
           <span className="tiny">Opacity</span>

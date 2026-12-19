@@ -26,6 +26,9 @@ interface DesignObjectBase {
   rotation: number;
   /** Uniform scale factor (resize handles change this). */
   scale: number;
+  /** Optional independent axis scales; absent in older saved design files. */
+  scaleX?: number;
+  scaleY?: number;
   zIndex: number;
   opacity: number;
 }
